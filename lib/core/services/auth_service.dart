@@ -152,12 +152,43 @@ class AuthService {
     debugPrint(message);
   }
 
-  /// Logout and clear saved session
-  static Future<void> logout() async {
-    _logAuthStep('🚪 [AuthService] User session logged out. Clearing local storage.');
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_userKey);
-    await prefs.remove(_tokenKey);
+  /// Logout via API to release device lock and clear saved local session
+  static Future<Map<String, dynamic>> logout() async {
+    Map<String, dynamic> result = {
+      'status': true,
+      'message': 'Logged out locally.',
+      'data': null,
+    };
+
+    try {
+      final user = await getUser();
+      final userId = int.tryParse(user?['id']?.toString() ?? '');
+      if (userId != null) {
+        _logAuthStep('🚪 [AuthService] Calling POST api/logout for user_id=$userId...');
+        result = await ApiService.logout(userId);
+        final released = result['data'] is Map ? result['data']['device_lock_released'] : null;
+        _logAuthStep(
+          '📥 [AuthService] Logout API response: status=${result['status']}, '
+          'message=${result['message']}, device_lock_released=$released',
+        );
+      } else {
+        _logAuthStep('⚠️ [AuthService] No valid user_id in local session; skipping API logout.');
+      }
+    } catch (e) {
+      _logAuthStep('⚠️ [AuthService] Logout API error: $e');
+      result = {
+        'status': false,
+        'message': 'Logout API error: $e',
+        'data': null,
+      };
+    } finally {
+      _logAuthStep('🚪 [AuthService] Clearing local session storage.');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_userKey);
+      await prefs.remove(_tokenKey);
+    }
+
+    return result;
   }
 
   /// Check if the currently logged-in user has permission to create sheets.

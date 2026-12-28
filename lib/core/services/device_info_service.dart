@@ -93,5 +93,23 @@ class DeviceInfoService {
       'device_name': getDeviceName(),
     };
   }
+
+  /// Builds the logout payload matching backend requirements:
+  /// - user_id (Required, int)
+  /// - platform (Required, String: "android", "ios", "web", "windows", "macos", "linux")
+  /// - device_id (Included only on mobile platforms: "android" or "ios")
+  static Future<Map<String, dynamic>> buildLogoutPayload({
+    required int userId,
+  }) async {
+    final platform = getPlatform();
+    final payload = <String, dynamic>{
+      'user_id': userId,
+      'platform': platform,
+    };
+    if (platform == 'android' || platform == 'ios') {
+      payload['device_id'] = await getDeviceId();
+    }
+    return payload;
+  }
 }
 

@@ -510,6 +510,26 @@ class ApiService {
     }
   }
 
+  /// 4. Logout & Release Device Lock
+  /// Endpoint: POST api/logout
+  /// Requires: user_id (int), platform (String), and device_id (String, mobile only)
+  static Future<Map<String, dynamic>> logout(
+    int userId, {
+    String? platform,
+    String? deviceId,
+  }) async {
+    final payload = await DeviceInfoService.buildLogoutPayload(userId: userId);
+    if (platform != null) payload['platform'] = platform;
+    if (deviceId != null) payload['device_id'] = deviceId;
+
+    developer.log(
+      'API [Auth] Logout for user_id=$userId, platform=${payload['platform']}, '
+      'hasDeviceId=${payload.containsKey('device_id')}',
+      name: 'ApiService.Auth',
+    );
+    return await _post('logout', payload);
+  }
+
   // ==========================================
   // B. Staff Management (Field Exec, Backend Staff)
   // ==========================================
